@@ -1,0 +1,313 @@
+
+--// LIZZELOTTE - CLIENT GEM VISUAL
+--// Made by: Clara
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- SETTINGS
+local ACTIVE = false
+local GEM_NAME_KEYWORD = "gem"
+
+local PURPLE = Color3.fromRGB(170, 105, 240)
+local PINK = Color3.fromRGB(255, 180, 220)
+local WHITE = Color3.fromRGB(255, 255, 255)
+
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "LizzelotteClientUI"
+gui.ResetOnSpawn = false
+gui.Parent = playerGui
+
+local main = Instance.new("Frame")
+main.Name = "Main"
+main.Size = UDim2.fromScale(0.25, 0.4)
+main.Position = UDim2.fromScale(0.5, 0.5)
+main.AnchorPoint = Vector2.new(0.5, 0.5)
+main.BackgroundColor3 = PURPLE
+main.BackgroundTransparency = 0.12
+main.BorderSizePixel = 0
+main.Parent = gui
+
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 20)
+
+local gradient = Instance.new("UIGradient")
+gradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, PURPLE),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(205, 140, 220)),
+    ColorSequenceKeypoint.new(1, PINK)
+})
+gradient.Rotation = 45
+gradient.Parent = main
+
+local border = Instance.new("UIStroke")
+border.Color = Color3.fromRGB(255, 240, 255)
+border.Thickness = 2
+border.Transparency = 0.15
+border.Parent = main
+
+local function label(text, size, position, font)
+    local obj = Instance.new("TextLabel")
+    obj.Size = size
+    obj.Position = position
+    obj.BackgroundTransparency = 1
+    obj.Text = text
+    obj.TextColor3 = WHITE
+    obj.TextScaled = true
+    obj.Font = font or Enum.Font.GothamBold
+    obj.Parent = main
+    return obj
+end
+
+label(
+    "💜 lizzelotte 💜",
+    UDim2.fromScale(0.95, 0.11),
+    UDim2.fromScale(0.025, 0.035)
+)
+
+label(
+    "bypasss gems",
+    UDim2.fromScale(0.9, 0.07),
+    UDim2.fromScale(0.05, 0.15),
+    Enum.Font.GothamMedium
+)
+
+label(
+    "made by: clara",
+    UDim2.fromScale(0.9, 0.07),
+    UDim2.fromScale(0.05, 0.9),
+    Enum.Font.GothamMedium
+)
+
+-- START BUTTON
+local button = Instance.new("TextButton")
+button.Size = UDim2.fromScale(0.43, 0.32)
+button.Position = UDim2.fromScale(0.5, 0.55)
+button.AnchorPoint = Vector2.new(0.5, 0.5)
+button.BackgroundColor3 = Color3.fromRGB(205, 155, 235)
+button.BackgroundTransparency = 0.05
+button.Text = "START"
+button.TextColor3 = WHITE
+button.TextScaled = true
+button.Font = Enum.Font.GothamBold
+button.AutoButtonColor = false
+button.Parent = main
+
+Instance.new("UICorner", button).CornerRadius = UDim.new(1, 0)
+
+local buttonBorder = Instance.new("UIStroke")
+buttonBorder.Color = WHITE
+buttonBorder.Thickness = 2
+buttonBorder.Parent = button
+
+local gemLogo = Instance.new("TextLabel")
+gemLogo.Size = UDim2.fromScale(0.5, 0.4)
+gemLogo.Position = UDim2.fromScale(0.25, 0.08)
+gemLogo.BackgroundTransparency = 1
+gemLogo.Text = "💎"
+gemLogo.TextScaled = true
+gemLogo.Visible = false
+gemLogo.Parent = button
+
+-- GEM VISUAL TRACKING
+local originals = {}
+local visualEffects = {}
+local particles = {}
+
+local function isGem(obj)
+    local name = obj.Name:lower()
+    return name:find(GEM_NAME_KEYWORD, 1, true) ~= nil
+end
+
+local function applyGemVisual(obj)
+    if originals[obj] or not obj:IsA("BasePart") then
+        return
+    end
+
+    if not isGem(obj) then
+        return
+    end
+
+    originals[obj] = {
+        Color = obj.Color,
+        Material = obj.Material,
+        Transparency = obj.Transparency
+    }
+
+    obj.Color = PURPLE
+    obj.Material = Enum.Material.Neon
+
+    local glow = Instance.new("Highlight")
+    glow.Name = "LizzelotteGlow"
+    glow.FillColor = PINK
+    glow.OutlineColor = WHITE
+    glow.FillTransparency = 0.55
+    glow.OutlineTransparency = 0.15
+    glow.Adornee = obj
+    glow.Parent = obj
+
+    visualEffects[obj] = glow
+end
+
+local function restoreGems()
+    for obj, data in pairs(originals) do
+        if obj and obj.Parent then
+            obj.Color = data.Color
+            obj.Material = data.Material
+            obj.Transparency = data.Transparency
+        end
+    end
+
+    for obj, effect in pairs(visualEffects) do
+        if effect then
+            effect:Destroy()
+        end
+    end
+
+    table.clear(originals)
+    table.clear(visualEffects)
+end
+
+local function scanGems()
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if ACTIVE then
+            applyGemVisual(obj)
+        end
+    end
+end
+
+-- WHITE ORBITING PARTICLES
+local function createParticle()
+    local p = Instance.new("Frame")
+    p.Size = UDim2.fromOffset(5, 5)
+    p.AnchorPoint = Vector2.new(0.5, 0.5)
+    p.BackgroundColor3 = WHITE
+    p.BorderSizePixel = 0
+    p.ZIndex = 10
+    p.Parent = main
+
+    Instance.new("UICorner", p).CornerRadius = UDim.new(1, 0)
+
+    table.insert(particles, {
+        object = p,
+        angle = math.random() * math.pi * 2,
+        radius = math.random(65, 90),
+        speed = math.random(100, 200) / 100
+    })
+end
+
+-- EXPANDING WIND WAVES
+local function createWave()
+    local wave = Instance.new("Frame")
+    wave.Size = UDim2.fromScale(0.43, 0.32)
+    wave.Position = button.Position
+    wave.AnchorPoint = Vector2.new(0.5, 0.5)
+    wave.BackgroundTransparency = 1
+    wave.ZIndex = 1
+    wave.Parent = main
+
+    Instance.new("UICorner", wave).CornerRadius = UDim.new(1, 0)
+
+    local outline = Instance.new("UIStroke")
+    outline.Color = WHITE
+    outline.Thickness = 1
+    outline.Transparency = 0.1
+    outline.Parent = wave
+
+    TweenService:Create(wave, TweenInfo.new(0.8), {
+        Size = UDim2.fromScale(0.95, 0.7)
+    }):Play()
+
+    TweenService:Create(outline, TweenInfo.new(0.8), {
+        Transparency = 1
+    }):Play()
+
+    task.delay(0.85, function()
+        wave:Destroy()
+    end)
+end
+
+-- SHAKE EFFECT
+local function shake()
+    local original = main.Position
+
+    task.spawn(function()
+        for i = 1, 14 do
+            main.Position = original + UDim2.fromOffset(
+                math.random(-4, 4),
+                math.random(-4, 4)
+            )
+            task.wait(0.025)
+        end
+
+        main.Position = original
+    end)
+end
+
+-- ACTIVATION
+button.MouseButton1Click:Connect(function()
+    ACTIVE = not ACTIVE
+
+    if ACTIVE then
+        button.Text = "ON"
+        gemLogo.Visible = true
+
+        scanGems()
+
+        for i = 1, 24 do
+            createParticle()
+        end
+
+        shake()
+    else
+        button.Text = "START"
+        gemLogo.Visible = false
+
+        restoreGems()
+
+        for _, p in ipairs(particles) do
+            p.object:Destroy()
+        end
+
+        table.clear(particles)
+    end
+end)
+
+-- DETECT NEW GEMS
+workspace.DescendantAdded:Connect(function(obj)
+    if ACTIVE then
+        task.defer(function()
+            applyGemVisual(obj)
+        end)
+    end
+end)
+
+-- ANIMATIONS
+RunService.RenderStepped:Connect(function(dt)
+    if not ACTIVE then return end
+
+    for _, p in ipairs(particles) do
+        if p.object.Parent then
+            p.angle += p.speed * dt
+
+            p.object.Position = UDim2.fromScale(
+                0.5 + math.cos(p.angle) * p.radius / main.AbsoluteSize.X,
+                0.55 + math.sin(p.angle) * p.radius / main.AbsoluteSize.Y
+            )
+        end
+    end
+end)
+
+task.spawn(function()
+    while gui.Parent do
+        if ACTIVE then
+            createWave()
+        end
+        task.wait(0.4)
+    end
+end)
